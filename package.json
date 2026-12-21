@@ -1,0 +1,28 @@
+{
+  "name": "tinypaint",
+  "private": true,
+  "version": "1.0.0",
+  "description": "A cross-platform, browser-based pixel art and animation editor inspired by PixelMaker.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "test:e2e": "node scripts/e2e.mjs",
+    "shots": "node scripts/screenshot.mjs docs/screenshots"
+  },
+  "license": "BSD-3-Clause",
+  "author": "live-by-unix",
+  "dependencies": {
+    "gifenc": "^1.0.3"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "puppeteer-core": "^26.3.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  }
+}
