@@ -21,6 +21,9 @@ A cross-platform, browser-based pixel art and animation editor inspired by [Pixe
 **Colors & palettes**
 
 - Visual color picker (HSV pad + RGB/hex input)
+- Custom RGB color entry — type values directly, set as primary or add to palette
+- Primary + secondary colors: right-drag paints with the secondary, `X` swaps
+- Brush size slider (1–15) plus `[` / `]` shortcuts
 - Eight built-in palettes inspired by classic pixel-art color sets (PICO-8, Endesga 16, Resurrect 64, Sweetie 16, Game Boy, Grayscale, Warm, Ocean)
 - Editable palette: add current color, remove swatches, load palette presets
 
@@ -84,6 +87,8 @@ A cross-platform, browser-based pixel art and animation editor inspired by [Pixe
 | `L` / `R` / `O` | Line / Rectangle / Ellipse |
 | `M` / `H` | Select-Move / Pan |
 | `Space` (hold) | Temporary pan |
+| `X` | Swap primary/secondary color |
+| Right-drag | Paint with secondary color |
 | `Ctrl+Z` / `Ctrl+Shift+Z` | Undo / Redo |
 | `Ctrl+C` / `X` / `V` / `A` | Copy / Cut / Paste / Select all |
 | `Delete` | Delete selection |

@@ -47,7 +47,8 @@ export type ToolId =
 
 export interface EditorSettings {
   tool: ToolId;
-  color: string; // hex
+  color: string; // hex, primary
+  color2: string; // hex, secondary (right-drag / X swap)
   brushSize: number;
   grid: boolean;
   onionSkin: boolean;

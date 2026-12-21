@@ -1,7 +1,7 @@
 import type { Layer, Project, Selection, EditorSettings, ToolId } from '../core/types';
 import { getFrame, clampIndex, compositeFrame, createProject, createFrame, createLayer } from '../core/project';
 import {
-  drawLine, drawRect, drawEllipse, floodFill, compositeLayers,
+  drawLine, drawRect, drawEllipse, floodFill, compositeLayers, colorsEqual,
   flipHorizontal, flipVertical, rotate90, setPixel, getPixel, inBounds,
   scaleNearest,
 } from '../core/raster';
@@ -23,6 +23,7 @@ interface StrokeState {
   last: Pt;
   end: Pt;
   undoGroup: UndoGroup | null;
+  color?: [number, number, number, number];
   selHome?: Pt; // original selection position while moving
   moved?: boolean;
 }
@@ -62,6 +63,7 @@ export class Editor {
     this.settings = {
       tool: 'pencil',
       color: '#ffffff',
+      color2: '#000000',
       brushSize: 1,
       grid: true,
       onionSkin: true,
@@ -95,6 +97,17 @@ export class Editor {
 
   colorRgba(): [number, number, number, number] {
     return hexToRgba(this.settings.color);
+  }
+
+  color2Rgba(): [number, number, number, number] {
+    return hexToRgba(this.settings.color2);
+  }
+
+  swapColors() {
+    const t = this.settings.color;
+    this.settings.color = this.settings.color2;
+    this.settings.color2 = t;
+    this.changed();
   }
 
   // ---------- undo ----------
@@ -522,17 +535,18 @@ export class Editor {
     }
     if (tool === 'fill') {
       const l = this.layer;
-      const rgba = this.colorRgba();
+      const rgba = e.button === 2 ? this.color2Rgba() : this.colorRgba();
       const x = Math.floor(p.x), y = Math.floor(p.y);
       const before = getPixel(l.data, l.width, l.height, x, y);
-      if (before[3] === 0 && rgba[3] === 255 && before[0] === rgba[0] && before[1] === rgba[1] && before[2] === rgba[2]) return;
+      if (colorsEqual(before, rgba)) return;
       this.mutate([l], () => floodFill(l.data, l.width, l.height, x, y, rgba));
       return;
     }
-    // drawing tools
+    // drawing tools — right mouse button paints with the secondary color
     const l = this.layer;
+    const strokeColor = e.button === 2 ? this.color2Rgba() : this.colorRgba();
     const group: UndoGroup = [{ layerId: l.id, before: l.data.slice() }];
-    this.stroke = { kind: tool === 'pencil' || tool === 'eraser' ? 'free' : 'shape', layer: l, start: p, last: p, end: p, undoGroup: group };
+    this.stroke = { kind: tool === 'pencil' || tool === 'eraser' ? 'free' : 'shape', layer: l, start: p, last: p, end: p, undoGroup: group, color: strokeColor };
     if (this.stroke.kind === 'free') {
       this.paintAt(p, p);
     }
@@ -547,7 +561,7 @@ export class Editor {
       if (this.settings.tool === 'eraser') {
         setPixel(l.data, l.width, l.height, x, y, [0, 0, 0, 0]);
       } else {
-        setPixel(l.data, l.width, l.height, x, y, this.colorRgba());
+        setPixel(l.data, l.width, l.height, x, y, st.color ?? this.colorRgba());
       }
     };
     drawLine(l.width, l.height, a.x, a.y, b.x, b.y, this.settings.brushSize, put);
@@ -638,7 +652,7 @@ export class Editor {
       const s = st.start, en = st.end;
       const put = (x: number, y: number) => {
         if (this.settings.tool === 'eraser') setPixel(l.data, l.width, l.height, x, y, [0,0,0,0]);
-        else setPixel(l.data, l.width, l.height, x, y, this.colorRgba());
+        else setPixel(l.data, l.width, l.height, x, y, st.color ?? this.colorRgba());
       };
       const tool = this.settings.tool;
       const size = this.settings.brushSize;
@@ -753,6 +767,7 @@ export class Editor {
     }
     if (e.key === ' ') { this.spaceDown = true; return true; }
     if (e.key === 'Delete' || e.key === 'Backspace') { this.deleteSelection(); return true; }
+    if (e.key === 'x' || e.key === 'X') { this.swapColors(); return true; }
     if (e.key === '[') { this.settings.brushSize = Math.max(1, this.settings.brushSize - 2); this.changed(); return true; }
     if (e.key === ']') { this.settings.brushSize = Math.min(15, this.settings.brushSize + 2); this.changed(); return true; }
     const toolKeys: Record<string, ToolId> = {
@@ -855,7 +870,7 @@ export class Editor {
       const put = (x: number, y: number) => {
         // draw preview onto an overlay by stamping color rects
         if (inBounds(w, h, x, y)) {
-          ctx.fillStyle = this.settings.tool === 'eraser' ? 'rgba(255,80,80,0.8)' : this.settings.color;
+          ctx.fillStyle = this.settings.tool === 'eraser' ? 'rgba(255,80,80,0.8)' : (st.color ? rgbaToHex(st.color[0], st.color[1], st.color[2]) : this.settings.color);
           ctx.globalAlpha = this.settings.tool === 'eraser' ? 0.7 : 0.65;
           ctx.fillRect(ox + x * z, oy + y * z, Math.max(1, z), Math.max(1, z));
           ctx.globalAlpha = 1;

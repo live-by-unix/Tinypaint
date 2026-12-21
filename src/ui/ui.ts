@@ -281,6 +281,22 @@ export function initUI(editor: Editor) {
     left.appendChild(b);
     toolBtns.push(b);
   }
+  // brush size control at the bottom of the toolbar
+  const brushBox = el('div', 'brush-box');
+  brushBox.appendChild(el('label', 'brush-label', 'Size'));
+  const brushSlider = el('input', 'brush-slider') as HTMLInputElement;
+  brushSlider.type = 'range'; brushSlider.min = '1'; brushSlider.max = '15'; brushSlider.step = '2';
+  brushSlider.value = String(editor.settings.brushSize);
+  const brushVal = el('span', 'brush-val', String(editor.settings.brushSize));
+  brushSlider.addEventListener('input', () => {
+    editor.settings.brushSize = parseInt(brushSlider.value, 10);
+    brushVal.textContent = brushSlider.value;
+    editor.requestRender();
+  });
+  brushBox.appendChild(brushSlider);
+  brushBox.appendChild(brushVal);
+  left.appendChild(brushBox);
+
   main.appendChild(left);
 
   // stage
@@ -297,21 +313,74 @@ export function initUI(editor: Editor) {
   const colorsBox = el('div', 'panel-section');
   colorsBox.appendChild(el('h3', '', 'Colors'));
   const colorRow = el('div', 'color-row');
+  const swatchWrap = el('div', 'swatch-wrap');
   const currentSwatch = el('button', 'swatch current') as HTMLButtonElement;
-  currentSwatch.title = 'Current color — click to edit';
+  currentSwatch.title = 'Primary color — click to edit (X swaps with secondary)';
+  const secondSwatch = el('button', 'swatch secondary') as HTMLButtonElement;
+  secondSwatch.title = 'Secondary color — right-drag paints with it';
   currentSwatch.addEventListener('click', () => {
     colorPickerDialog(editor.settings.color, (hex) => {
       editor.settings.color = hex;
       editor.changed();
     });
   });
-  colorRow.appendChild(currentSwatch);
+  secondSwatch.addEventListener('click', (e) => {
+    e.stopPropagation();
+    colorPickerDialog(editor.settings.color2, (hex) => {
+      editor.settings.color2 = hex;
+      editor.changed();
+    });
+  });
+  swatchWrap.appendChild(currentSwatch);
+  swatchWrap.appendChild(secondSwatch);
+  colorRow.appendChild(swatchWrap);
   const pickerBtn = btn('Pick', 'Pick color from image (eyedropper tool)', () => {
     editor.settings.tool = 'eyedropper'; editor.changed();
     status('Click the canvas to pick a color.');
   }, 'btn small');
   colorRow.appendChild(pickerBtn);
   colorsBox.appendChild(colorRow);
+
+  // custom RGB color entry
+  const customRow = el('div', 'custom-color');
+  const customPrev = el('div', 'cp-preview custom-prev');
+  const mkNum = (label: string, val: number) => {
+    const inp = el('input') as HTMLInputElement;
+    inp.type = 'number'; inp.min = '0'; inp.max = '255'; inp.value = String(val);
+    inp.className = 'rgb-in';
+    inp.title = label;
+    inp.setAttribute('aria-label', label);
+    return inp;
+  };
+  const rIn = mkNum('Red', 255), gIn = mkNum('Green', 255), bIn = mkNum('Blue', 255);
+  const syncCustom = () => {
+    const r = clamp(parseInt(rIn.value, 10) || 0, 0, 255);
+    const g = clamp(parseInt(gIn.value, 10) || 0, 0, 255);
+    const b = clamp(parseInt(bIn.value, 10) || 0, 0, 255);
+    customPrev.style.background = `rgb(${r},${g},${b})`;
+    return { r, g, b };
+  };
+  [rIn, gIn, bIn].forEach((i) => i.addEventListener('input', syncCustom));
+  const customBtns = el('div', 'custom-btns');
+  customBtns.appendChild(btn('Use', 'Set as primary color', () => {
+    const { r, g, b } = syncCustom();
+    editor.settings.color = rgbaToHex(r, g, b);
+    editor.changed();
+  }, 'btn small'));
+  customBtns.appendChild(btn('+ Pal', 'Add to palette', () => {
+    const { r, g, b } = syncCustom();
+    const hex = rgbaToHex(r, g, b);
+    if (!editor.project.palette.includes(hex) && editor.project.palette.length < 256) {
+      editor.project.palette.push(hex);
+      editor.settings.color = hex;
+      editor.changed();
+    }
+  }, 'btn small'));
+  customRow.appendChild(customPrev);
+  customRow.appendChild(rIn); customRow.appendChild(gIn); customRow.appendChild(bIn);
+  customRow.appendChild(customBtns);
+  colorsBox.appendChild(customRow);
+  syncCustom();
 
   const palSelect = el('select', 'pal-select') as HTMLSelectElement;
   for (const p of PALETTES) {
@@ -564,7 +633,11 @@ export function initUI(editor: Editor) {
 
   const refreshColors = () => {
     currentSwatch.style.background = editor.settings.color;
-    currentSwatch.style.color = editor.settings.color;
+    secondSwatch.style.background = editor.settings.color2;
+    if (document.activeElement !== brushSlider) {
+      brushSlider.value = String(editor.settings.brushSize);
+      brushVal.textContent = String(editor.settings.brushSize);
+    }
     palGrid.innerHTML = '';
     editor.project.palette.forEach((hex, i) => {
       const s = el('button', 'swatch') as HTMLButtonElement;

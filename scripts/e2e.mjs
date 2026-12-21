@@ -100,6 +100,58 @@ ok('layer added', layerRows === 2, `${layerRows} layer rows`);
 await page.evaluate(() => document.querySelectorAll('.frame-thumb')[0]?.dispatchEvent(new MouseEvent('click', { bubbles: true })));
 await new Promise((r) => setTimeout(r, 200));
 
+// ---- custom RGB color entry ----
+const before = await page.$$eval('.palette-grid .swatch', (s) => s.length);
+await page.evaluate(() => {
+  const inputs = [...document.querySelectorAll('.rgb-in')];
+  inputs[0].value = '255'; inputs[1].value = '0'; inputs[2].value = '128';
+  inputs.forEach((i) => i.dispatchEvent(new Event('input', { bubbles: true })));
+  const btns = [...document.querySelectorAll('.custom-btns .btn')];
+  btns[1].click(); // + Pal
+});
+await new Promise((r) => setTimeout(r, 200));
+const after = await page.$$eval('.palette-grid .swatch', (s) => s.length);
+ok('custom RGB color added to palette', after === before + 1, `${before} → ${after}`);
+const primaryHex = await page.evaluate(() => window.__tinypaint.editor.settings.color);
+ok('custom color became primary', primaryHex === '#ff0080', primaryHex);
+
+// ---- brush size slider ----
+await page.evaluate(() => {
+  const s = document.querySelector('.brush-slider');
+  s.value = '5';
+  s.dispatchEvent(new Event('input', { bubbles: true }));
+});
+const brushSize = await page.evaluate(() => window.__tinypaint.editor.settings.brushSize);
+ok('brush size slider works', brushSize === 5, `size=${brushSize}`);
+await page.evaluate(() => {
+  const s = document.querySelector('.brush-slider');
+  s.value = '1';
+  s.dispatchEvent(new Event('input', { bubbles: true }));
+});
+
+// ---- right-drag paints with secondary color ----
+await page.evaluate(() => {
+  const { editor } = window.__tinypaint;
+  editor.settings.color = '#ff0000';
+  editor.settings.color2 = '#00ff00';
+});
+const rcx = box.x + box.w * 0.7, rcy = box.y + box.h * 0.3;
+await page.mouse.move(rcx - 20, rcy);
+await page.mouse.down({ button: 'right' });
+await page.mouse.move(rcx + 20, rcy, { steps: 5 });
+await page.mouse.up({ button: 'right' });
+await new Promise((r) => setTimeout(r, 300));
+const greenCount = await page.evaluate(() => {
+  const { editor } = window.__tinypaint;
+  const l = editor.frame.layers[0];
+  let n = 0;
+  for (let i = 0; i < l.data.length; i += 4) {
+    if (l.data[i] === 0 && l.data[i+1] === 255 && l.data[i+2] === 0 && l.data[i+3] === 255) n++;
+  }
+  return n;
+});
+ok('right-drag uses secondary color', greenCount > 0, `${greenCount} green px`);
+
 // export dialog opens and lists 8 formats
 await page.evaluate(() => {
   document.querySelectorAll('.menu summary')[0].click();
