@@ -571,6 +571,7 @@ export class Editor {
   }
 
   private onPointerMove = (e: PointerEvent) => {
+    const prevClient = this.pointers.get(e.pointerId);
     if (this.pointers.has(e.pointerId)) this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const p = this.toArt(e);
     this.hover = p;
@@ -589,8 +590,10 @@ export class Editor {
       return;
     }
     if (this.panPointers.has(e.pointerId) && e.buttons !== 0) {
-      this.panX += e.movementX;
-      this.panY += e.movementY;
+      if (prevClient) {
+        this.panX += e.clientX - prevClient.x;
+        this.panY += e.clientY - prevClient.y;
+      }
       this.render();
       return;
     }

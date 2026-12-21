@@ -222,9 +222,14 @@ for (const [w, h] of viewports) {
       panelVisible: panel.width > 0,
       timelineVisible: tl.height > 0,
       scrollW: document.documentElement.scrollWidth <= window.innerWidth + 1,
+      stageH: r.height,
+      toolbarTop: toolbar.top,
+      stageBottom: r.bottom,
+      innerW: window.innerWidth,
     };
   });
-  ok(`viewport ${w}x${h} layout`, vis.canvasVisible && vis.toolbarVisible && vis.panelVisible && vis.timelineVisible && vis.scrollW,
+  const orderOk = vis.innerW > 860 || vis.toolbarTop >= vis.stageBottom - 2;
+  ok(`viewport ${w}x${h} layout`, vis.canvasVisible && vis.toolbarVisible && vis.panelVisible && vis.timelineVisible && vis.scrollW && orderOk && vis.stageH > 150,
     JSON.stringify(vis));
 }
 
