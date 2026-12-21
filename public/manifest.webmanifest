@@ -1,0 +1,13 @@
+{
+  "name": "Tinypaint — Pixel Art & Animation Editor",
+  "short_name": "Tinypaint",
+  "description": "A cross-platform, browser-based pixel art and animation editor.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1b1d23",
+  "theme_color": "#1b1d23",
+  "icons": [
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
